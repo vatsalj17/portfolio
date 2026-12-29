@@ -2,15 +2,43 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { motion } from 'framer-motion';
 import { buildTerminalFileSystem, PROFILE } from '../data/portfolioData';
 
-const NEOFETCH_OUTPUT = `
-       /\\         ${PROFILE.handle}@portfolio
-      /  \\        -------------------
-     /\\   \\       OS: Arch Linux x86_64
-    /      \\      WM: Hyprland
-   /   ,,   \\     Shell: vsh
-  /   |  |   \\    Editor: Neovim
- /_-''    ''-_\\   Focus: C, Linux & Binary Analysis
-`;
+const NEOFETCH_LOGO = [
+  '       /\\',
+  '      /  \\',
+  '     /\\   \\',
+  '    /      \\',
+  '   /   ,,   \\',
+  '  /   |  |   \\',
+  " /_-''    ''-_\\",
+].join('\n');
+
+const NEOFETCH_INFO = [
+  { text: `${PROFILE.handle}@portfolio`, highlight: true },
+  { text: '-------------------' },
+  { text: 'OS: Arch Linux x86_64' },
+  { text: 'WM: Hyprland' },
+  { text: 'Shell: vsh' },
+  { text: 'Editor: Neovim' },
+  { text: 'Focus: C, Linux & Binary Analysis' },
+];
+
+const NeofetchBlock = () => (
+  <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 text-xs sm:text-sm leading-snug text-ctp-subtext0">
+    <pre className="whitespace-pre text-accent-secondary leading-[1.25] shrink-0 font-mono">
+      {NEOFETCH_LOGO}
+    </pre>
+    <div className="flex flex-col gap-0.5 min-w-0">
+      {NEOFETCH_INFO.map((row) => (
+        <div
+          key={row.text}
+          className={row.highlight ? 'text-accent-primary font-bold' : undefined}
+        >
+          {row.text}
+        </div>
+      ))}
+    </div>
+  </div>
+);
 
 const BOOT_SEQUENCE = [
   `[    0.000000] Linux version 6.8.0-zen (${PROFILE.handle}@portfolio) (gcc (GCC) 14.2.1) #1 ZEN SMP PREEMPT`,
@@ -177,7 +205,7 @@ const TerminalOverlay = ({ onClose }) => {
       }
       setIsBooting(false);
       setHistory([
-        { type: 'output', text: NEOFETCH_OUTPUT },
+        { type: 'neofetch' },
         { type: 'output', text: 'Type `help` for available commands. Press ESC or `exit` to close.' },
       ]);
     };
@@ -208,7 +236,11 @@ const TerminalOverlay = ({ onClose }) => {
   }, [history, isBooting, matrixMode, isClosing]);
 
   const handleKeyDown = (e) => {
-    if (e.key === 'ArrowUp') {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleCommand(input);
+      setInput('');
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (cmdHistory.length > 0 && historyIndex < cmdHistory.length - 1) {
         const nextIndex = historyIndex + 1;
@@ -291,8 +323,12 @@ const TerminalOverlay = ({ onClose }) => {
         ].join('\n');
         break;
       case 'neofetch':
-        output = NEOFETCH_OUTPUT;
-        break;
+        setHistory((prev) => [
+          ...prev,
+          { type: 'input', text: `${promptPrefix} ${trimmed}` },
+          { type: 'neofetch' },
+        ]);
+        return;
       case 'whoami':
         output = PROFILE.handle;
         break;
@@ -373,9 +409,14 @@ const TerminalOverlay = ({ onClose }) => {
     ]);
   };
 
+  const canDrag = useMemo(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: fine)').matches),
+    []
+  );
+
   return (
     <div
-      className={`fixed inset-0 bg-ctp-crust/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 transition-opacity duration-150 ${
+      className={`fixed inset-0 bg-ctp-crust/80 backdrop-blur-sm z-50 flex justify-center items-center p-2.5 sm:p-4 transition-opacity duration-150 ${
         isClosing ? 'opacity-0' : 'opacity-100'
       }`}
       onClick={requestClose}
@@ -387,7 +428,7 @@ const TerminalOverlay = ({ onClose }) => {
         <MatrixEffect onExit={() => setMatrixMode(false)} />
       ) : (
         <motion.div
-          drag
+          drag={canDrag}
           dragMomentum={false}
           initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={
@@ -396,10 +437,14 @@ const TerminalOverlay = ({ onClose }) => {
               : { opacity: 1, scale: 1, y: 0 }
           }
           transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-[860px] h-[540px] max-h-[84vh] bg-ctp-base/95 backdrop-blur-md border border-ctp-surface0 rounded-lg shadow-2xl flex flex-col font-mono text-sm md:text-base overflow-hidden"
+          className="w-full max-w-[860px] h-[72vh] sm:h-[540px] max-h-[84vh] bg-ctp-base/95 backdrop-blur-md border border-ctp-surface0 rounded-lg shadow-2xl flex flex-col font-mono text-xs sm:text-sm md:text-base overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="bg-ctp-mantle border-b border-ctp-surface0 px-4 py-2.5 flex items-center justify-between cursor-grab active:cursor-grabbing select-none">
+          <div
+            className={`bg-ctp-mantle border-b border-ctp-surface0 px-3 sm:px-4 py-2.5 flex items-center justify-between select-none ${
+              canDrag ? 'cursor-grab active:cursor-grabbing' : ''
+            }`}
+          >
             <div className="flex gap-2 items-center">
               <button
                 type="button"
@@ -417,7 +462,7 @@ const TerminalOverlay = ({ onClose }) => {
           </div>
 
           <div
-            className="p-4 flex-1 overflow-y-auto flex flex-col gap-1 text-ctp-text relative"
+            className="p-3 sm:p-4 flex-1 overflow-y-auto flex flex-col gap-1 text-ctp-text relative"
             onClick={() => inputRef.current?.focus()}
           >
             <div className="pointer-events-none absolute inset-0 scanlines opacity-20 z-10" aria-hidden="true" />
@@ -431,33 +476,31 @@ const TerminalOverlay = ({ onClose }) => {
               </div>
             ) : (
               <>
-                {history.map((line, i) => (
-                  <div
-                    key={i}
-                    className={
-                      line.type === 'output'
-                        ? 'text-ctp-subtext0 whitespace-pre-wrap mb-2 leading-relaxed'
-                        : 'text-accent-green'
-                    }
-                  >
-                    {line.text}
-                  </div>
-                ))}
+                {history.map((line, i) =>
+                  line.type === 'neofetch' ? (
+                    <NeofetchBlock key={i} />
+                  ) : (
+                    <div
+                      key={i}
+                      className={
+                        line.type === 'output'
+                          ? 'text-ctp-subtext0 whitespace-pre-wrap break-words mb-2 leading-relaxed'
+                          : 'text-accent-green break-all'
+                      }
+                    >
+                      {line.text}
+                    </div>
+                  )
+                )}
                 <div className="flex text-ctp-text">
                   <span className="mr-2 text-accent-green shrink-0">
                     {PROFILE.handle}@portfolio:{cwd}$
                   </span>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleCommand(input);
-                      setInput('');
-                    }}
-                    className="flex-1 min-w-0"
-                  >
+                  <div className="flex-1 min-w-0">
                     <input
                       ref={inputRef}
                       type="text"
+                      name="vsh-command"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
@@ -467,9 +510,11 @@ const TerminalOverlay = ({ onClose }) => {
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck="false"
+                      enterKeyHint="send"
+                      data-form-type="other"
                       autoFocus
                     />
-                  </form>
+                  </div>
                 </div>
                 <div ref={bottomRef} className="pb-4" />
               </>

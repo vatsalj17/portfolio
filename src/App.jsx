@@ -182,10 +182,9 @@ function App() {
           type="button"
           onClick={() => setTerminalOpen(true)}
           aria-label="Open interactive terminal"
-          className="touch-only-terminal-btn fixed bottom-6 right-6 items-center gap-2 font-mono text-sm text-ctp-subtext0 bg-ctp-mantle/90 backdrop-blur border border-ctp-surface0 hover:border-accent-primary/60 hover:text-ctp-text px-4 py-2.5 rounded-full z-20 shadow-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          className="touch-only-terminal-btn fixed bottom-6 right-6 w-12 h-12 items-center justify-center bg-ctp-mantle/90 backdrop-blur border border-ctp-surface0 hover:border-accent-primary/60 text-accent-primary rounded-full z-20 shadow-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
-          <Terminal className="w-4 h-4 text-accent-primary" />
-          <span>terminal</span>
+          <Terminal className="w-5 h-5" />
         </button>
       )}
 
