@@ -464,6 +464,8 @@ const TerminalOverlay = ({ onClose }) => {
                       aria-label="Terminal command input"
                       className="w-full bg-transparent outline-none border-none text-ctp-text caret-accent-primary"
                       autoComplete="off"
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       spellCheck="false"
                       autoFocus
                     />

@@ -1,10 +1,15 @@
 import React from 'react';
 import { SKILL_GROUPS } from '../data/portfolioData';
 
-const SkillBadge = ({ children }) => (
-  <span className="px-3.5 py-1.5 bg-ctp-mantle border border-ctp-surface0 rounded-md font-mono text-sm text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text hover:border-ctp-surface1 transition-colors cursor-default">
-    {children}
-  </span>
+const SkillBadge = ({ name, url }) => (
+  <a
+    href={url}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="px-3.5 py-1.5 bg-ctp-mantle border border-ctp-surface0 rounded-md font-mono text-sm text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text hover:border-accent-primary/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+  >
+    {name}
+  </a>
 );
 
 const Skills = () => {
@@ -21,7 +26,7 @@ const Skills = () => {
             </h3>
             <div className="flex flex-wrap gap-2.5">
               {group.items.map((skill) => (
-                <SkillBadge key={skill}>{skill}</SkillBadge>
+                <SkillBadge key={skill.name} name={skill.name} url={skill.url} />
               ))}
             </div>
           </div>

@@ -73,6 +73,16 @@
   background-size: 100% 4px, 3px 100%;
 }
 
+.touch-only-terminal-btn {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .touch-only-terminal-btn {
+    display: inline-flex;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
 }

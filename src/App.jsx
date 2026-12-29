@@ -86,25 +86,82 @@ const ScrollReveal = ({ children }) => {
   );
 };
 
+const isEditableTarget = (target) =>
+  target instanceof HTMLElement &&
+  (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+
+const isMobileOrTouchDevice = () =>
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+
 function App() {
   const [terminalOpen, setTerminalOpen] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key !== '`') return;
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      ) {
-        return;
-      }
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();
       setTerminalOpen((prev) => !prev);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (terminalOpen || isMobileOrTouchDevice()) return undefined;
+
+    let gPending = false;
+    let gTimer = null;
+
+    const clearPending = () => {
+      gPending = false;
+      if (gTimer !== null) {
+        window.clearTimeout(gTimer);
+        gTimer = null;
+      }
+    };
+
+    const handleVimKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isEditableTarget(e.target)) return;
+
+      if (e.key === 'Escape') {
+        clearPending();
+        return;
+      }
+
+      if (e.key === 'g') {
+        if (gPending) {
+          clearPending();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          gPending = true;
+          gTimer = window.setTimeout(clearPending, 600);
+        }
+        return;
+      }
+
+      clearPending();
+
+      if (e.key === 'G') {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+      } else if (e.key === 'j') {
+        window.scrollBy({ top: 100, behavior: 'instant' });
+      } else if (e.key === 'k') {
+        window.scrollBy({ top: -100, behavior: 'instant' });
+      } else if (e.key === 'd') {
+        window.scrollBy({ top: Math.round(window.innerHeight * 0.5), behavior: 'smooth' });
+      } else if (e.key === 'u') {
+        window.scrollBy({ top: -Math.round(window.innerHeight * 0.5), behavior: 'smooth' });
+      }
+    };
+
+    window.addEventListener('keydown', handleVimKey);
+    return () => {
+      clearPending();
+      window.removeEventListener('keydown', handleVimKey);
+    };
+  }, [terminalOpen]);
 
   return (
     <div className="min-h-screen bg-ctp-base text-ctp-text flex justify-center w-full relative overflow-x-clip">
@@ -125,13 +182,10 @@ function App() {
           type="button"
           onClick={() => setTerminalOpen(true)}
           aria-label="Open interactive terminal"
-          className="fixed bottom-6 right-6 inline-flex items-center gap-2 font-mono text-sm text-ctp-subtext0 bg-ctp-mantle/90 backdrop-blur border border-ctp-surface0 hover:border-accent-primary/60 hover:text-ctp-text px-4 py-2.5 rounded-full z-20 shadow-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          className="touch-only-terminal-btn fixed bottom-6 right-6 items-center gap-2 font-mono text-sm text-ctp-subtext0 bg-ctp-mantle/90 backdrop-blur border border-ctp-surface0 hover:border-accent-primary/60 hover:text-ctp-text px-4 py-2.5 rounded-full z-20 shadow-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
           <Terminal className="w-4 h-4 text-accent-primary" />
-          <span className="hidden sm:inline">
-            Press <kbd className="bg-ctp-surface0 px-1.5 py-0.5 rounded text-ctp-text">`</kbd> for terminal
-          </span>
-          <span className="sm:hidden">terminal</span>
+          <span>terminal</span>
         </button>
       )}
 

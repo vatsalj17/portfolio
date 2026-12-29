@@ -22,19 +22,51 @@ export const EDUCATION = {
 export const SKILL_GROUPS = [
   {
     title: 'Languages',
-    items: ['C', 'C++', 'x86/x64 Assembly', 'Python', 'Bash'],
+    items: [
+      { name: 'C', url: 'https://en.wikipedia.org/wiki/C_(programming_language)' },
+      { name: 'C++', url: 'https://en.wikipedia.org/wiki/C%2B%2B' },
+      { name: 'x86/x64 Assembly', url: 'https://wiki.osdev.org/Assembly' },
+      { name: 'Python', url: 'https://www.python.org/' },
+      { name: 'Bash', url: 'https://www.gnu.org/software/bash/' },
+    ],
   },
   {
     title: 'Systems & Runtime',
-    items: ['Linux Internals', 'ptrace', 'Signals', 'fork/exec/pipe/dup2', 'POSIX Threads', 'Sockets', 'LD_PRELOAD'],
+    items: [
+      { name: 'Linux Internals', url: 'https://docs.kernel.org/' },
+      { name: 'ptrace', url: 'https://man7.org/linux/man-pages/man2/ptrace.2.html' },
+      { name: 'Signals', url: 'https://man7.org/linux/man-pages/man7/signal.7.html' },
+      { name: 'POSIX Threads', url: 'https://man7.org/linux/man-pages/man7/pthreads.7.html' },
+      { name: 'Sockets', url: 'https://man7.org/linux/man-pages/man7/socket.7.html' },
+    ],
   },
   {
     title: 'Binary Analysis & Security',
-    items: ['ELF', 'DWARF', 'elfutils (libelf/libdw)', 'Capstone', 'binutils', 'GDB', 'pwndbg', 'Rizin', 'PIE/ASLR', 'glibc malloc internals'],
+    items: [
+      { name: 'ELF', url: 'https://man7.org/linux/man-pages/man5/elf.5.html' },
+      { name: 'DWARF', url: 'https://dwarfstd.org/' },
+      { name: 'elfutils (libelf/libdw)', url: 'https://sourceware.org/elfutils/' },
+      { name: 'Capstone', url: 'https://www.capstone-engine.org/' },
+      { name: 'binutils', url: 'https://www.gnu.org/software/binutils/' },
+      { name: 'GDB', url: 'https://www.sourceware.org/gdb/' },
+      { name: 'pwndbg', url: 'https://pwndbg.re/' },
+      { name: 'Rizin', url: 'https://rizin.re/' },
+      { name: 'PIE/ASLR', url: 'https://en.wikipedia.org/wiki/Address_space_layout_randomization' },
+      { name: 'glibc malloc internals', url: 'https://sourceware.org/glibc/wiki/MallocInternals' },
+    ],
   },
   {
     title: 'Tools & Workflow',
-    items: ['Git', 'GNU Make', 'Docker', 'Valgrind', 'ASan/UBSan', 'Arch Linux', 'Neovim', 'Tmux'],
+    items: [
+      { name: 'Git', url: 'https://git-scm.com/' },
+      { name: 'GNU Make', url: 'https://www.gnu.org/software/make/' },
+      { name: 'Docker', url: 'https://www.docker.com/' },
+      { name: 'Valgrind', url: 'https://valgrind.org/' },
+      { name: 'ASan/UBSan', url: 'https://wiki.osdev.org/Undefined_Behavior_Sanitization' },
+      { name: 'Arch Linux', url: 'https://archlinux.org/' },
+      { name: 'Neovim', url: 'https://neovim.io/' },
+      { name: 'Tmux', url: 'https://github.com/tmux/tmux/wiki' },
+    ],
   },
 ];
 
@@ -170,7 +202,9 @@ export const buildTerminalFileSystem = () => {
   }
   Object.assign(projectFiles, EXTRA_TERMINAL_PROJECTS);
 
-  const skillsText = SKILL_GROUPS.map((g) => `${g.title}: ${g.items.join(', ')}`).join('\n');
+  const skillsText = SKILL_GROUPS.map(
+    (g) => `${g.title}: ${g.items.map((item) => item.name).join(', ')}`
+  ).join('\n');
 
   return {
     projects: { type: 'dir', contents: projectFiles },
