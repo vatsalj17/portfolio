@@ -1,40 +1,34 @@
 import React, { useEffect, useState } from 'react';
+import { PROFILE } from '../data/portfolioData';
 
 const Hero = () => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Trigger animations right after mount
-    const timer = setTimeout(() => setMounted(true), 50);
-    return () => clearTimeout(timer);
+    const id = window.requestAnimationFrame(() => setMounted(true));
+    return () => window.cancelAnimationFrame(id);
   }, []);
 
   return (
-    <section className="flex flex-col gap-6 pt-10">
-      <div 
-        className={`font-mono text-base md:text-lg text-ctp-overlay1 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity,transform] ${
-          mounted ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8"
+    <section className="flex flex-col gap-5">
+      <div
+        className={`font-mono text-base md:text-lg text-ctp-overlay1 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
         }`}
       >
-        Vatsal Jaiswal
+        {PROFILE.name}
       </div>
-      <div>
-        <h1 
-          className={`font-mono text-3xl md:text-4xl text-ctp-text leading-tight max-w-[650px] font-bold transition-all duration-1000 delay-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity,transform] ${
-            mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-          }`}
-        >
-          Systems programmer exploring <span className="text-accent-primary">kernels</span>, <span className="text-accent-secondary">architecture</span>, and <span className="text-accent-green">low-level internals</span>.
-        </h1>
-      </div>
-      <div 
-        className={`mt-4 flex items-center gap-3 text-sm font-mono text-ctp-subtext0 transition-all duration-1000 delay-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-opacity ${
-          mounted ? "opacity-100" : "opacity-0"
+
+      <h1
+        className={`font-mono text-3xl sm:text-4xl md:text-5xl text-ctp-text leading-[1.2] max-w-[820px] font-bold tracking-tight transition-all duration-700 delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}
       >
-        <span className="w-2 h-2 rounded-full bg-accent-green animate-pulse"></span>
-        <span>Open to systems roles</span>
-      </div>
+        Building low-level tooling for{' '}
+        <span className="text-accent-primary">debugging</span>,{' '}
+        <span className="text-accent-secondary">ELF binaries</span>, and{' '}
+        <span className="text-accent-green">Linux internals</span>.
+      </h1>
     </section>
   );
 };

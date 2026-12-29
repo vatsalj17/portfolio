@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { motion } from 'framer-motion';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Terminal } from 'lucide-react';
 import Hero from './components/Hero';
 import About from './components/About';
 import Education from './components/Education';
@@ -7,41 +7,60 @@ import Skills from './components/Skills';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
-import TerminalOverlay from './components/TerminalOverlay';
+
+const TerminalOverlay = lazy(() => import('./components/TerminalOverlay'));
 
 const MouseGlow = () => {
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const glowRef = useRef(null);
 
   useEffect(() => {
-    let ticking = false;
+    const canHover = window.matchMedia?.('(pointer: fine)').matches;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!canHover || reduced || !glowRef.current) return undefined;
+
+    let frameId = null;
+    let x = 0;
+    let y = 0;
+
     const handleMouseMove = (e) => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setMousePos({ x: e.clientX, y: e.clientY });
-          ticking = false;
-        });
-        ticking = true;
-      }
+      x = e.clientX;
+      y = e.clientY;
+      if (frameId !== null) return;
+      frameId = window.requestAnimationFrame(() => {
+        if (glowRef.current) {
+          glowRef.current.style.background = `radial-gradient(700px circle at ${x}px ${y}px, rgba(203, 166, 247, 0.05), transparent 75%)`;
+        }
+        frameId = null;
+      });
     };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+    };
   }, []);
 
   return (
-    <div 
-      className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300"
-      style={{
-        background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(203, 166, 247, 0.04), transparent 80%)`
-      }}
+    <div
+      ref={glowRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0"
     />
   );
 };
 
 const ScrollReveal = ({ children }) => {
   const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(
+    () =>
+      typeof window === 'undefined' ||
+      !('IntersectionObserver' in window) ||
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
 
   useEffect(() => {
+    if (isVisible || !ref.current) return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -49,17 +68,17 @@ const ScrollReveal = ({ children }) => {
           observer.unobserve(entry.target);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.08 }
     );
-    if (ref.current) observer.observe(ref.current);
+    observer.observe(ref.current);
     return () => observer.disconnect();
-  }, []);
+  }, [isVisible]);
 
   return (
-    <div 
-      ref={ref} 
-      className={`transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity,transform,filter] ${
-        isVisible ? "opacity-100 translate-y-0 blur-none" : "opacity-0 translate-y-8 blur-[4px]"
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
       }`}
     >
       {children}
@@ -72,42 +91,55 @@ function App() {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === '`') {
-        e.preventDefault();
-        setTerminalOpen(prev => !prev);
+      if (e.key !== '`') return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
       }
+      e.preventDefault();
+      setTerminalOpen((prev) => !prev);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   return (
-    <div className="min-h-screen bg-ctp-base text-ctp-text flex justify-center w-full relative overflow-hidden">
+    <div className="min-h-screen bg-ctp-base text-ctp-text flex justify-center w-full relative overflow-x-clip">
       <MouseGlow />
 
-      <main className="w-full max-w-[720px] px-6 md:px-8 py-16 md:py-24 flex flex-col gap-20 relative z-10">
+      <main className="w-full max-w-[1060px] px-6 md:px-10 pt-10 pb-14 md:pt-14 md:pb-16 flex flex-col gap-16 md:gap-20 relative z-10">
         <Hero />
         <ScrollReveal><About /></ScrollReveal>
-        <ScrollReveal><Education /></ScrollReveal>
-        <ScrollReveal><Skills /></ScrollReveal>
         <ScrollReveal><Projects /></ScrollReveal>
+        <ScrollReveal><Skills /></ScrollReveal>
+        <ScrollReveal><Education /></ScrollReveal>
         <ScrollReveal><Contact /></ScrollReveal>
-        <Footer />
+        <Footer onOpenTerminal={() => setTerminalOpen(true)} />
       </main>
 
-      {/* Floating Terminal Hint */}
       {!terminalOpen && (
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 2, duration: 1 }}
-          className="fixed bottom-6 right-6 font-mono text-xs text-ctp-overlay1 bg-ctp-mantle/80 backdrop-blur border border-ctp-surface0 px-3 py-2 rounded-full z-20 pointer-events-none"
+        <button
+          type="button"
+          onClick={() => setTerminalOpen(true)}
+          aria-label="Open interactive terminal"
+          className="fixed bottom-6 right-6 inline-flex items-center gap-2 font-mono text-sm text-ctp-subtext0 bg-ctp-mantle/90 backdrop-blur border border-ctp-surface0 hover:border-accent-primary/60 hover:text-ctp-text px-4 py-2.5 rounded-full z-20 shadow-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
-          Press <kbd className="bg-ctp-surface0 px-1.5 py-0.5 rounded text-ctp-text">`</kbd> to open terminal
-        </motion.div>
+          <Terminal className="w-4 h-4 text-accent-primary" />
+          <span className="hidden sm:inline">
+            Press <kbd className="bg-ctp-surface0 px-1.5 py-0.5 rounded text-ctp-text">`</kbd> for terminal
+          </span>
+          <span className="sm:hidden">terminal</span>
+        </button>
       )}
 
-      {terminalOpen && <TerminalOverlay onClose={() => setTerminalOpen(false)} />}
+      {terminalOpen && (
+        <Suspense fallback={null}>
+          <TerminalOverlay onClose={() => setTerminalOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

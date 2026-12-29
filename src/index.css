@@ -21,6 +21,18 @@
 }
 
 @layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 18px;
+    }
+  }
+
   body {
     background-color: var(--color-ctp-base);
     color: var(--color-ctp-text);
@@ -31,41 +43,10 @@
   max-width: 68ch;
 }
 
-* {
-  transition-duration: 150ms;
-  transition-timing-function: ease;
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-.cursor-blink {
-  display: inline-block;
-  width: 0.6ch;
-  height: 1.1em;
-  background: var(--color-accent-primary);
-  animation: blink 1s step-end infinite;
-  vertical-align: text-bottom;
-  margin-left: 2px;
-}
-
-.terminal {
-  background: var(--color-ctp-mantle);
-  border: 1px solid var(--color-ctp-surface0);
-  border-left: 3px solid var(--color-accent-primary);
-  padding: 1rem 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  color: var(--color-ctp-text);
-  overflow-x: auto;
-}
-
 .link-custom {
   color: var(--color-accent-secondary);
   text-decoration: none;
-  position: relative;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
 }
 
 .link-custom:hover {
@@ -75,15 +56,21 @@
   text-underline-offset: 3px;
 }
 
-.link-custom:visited {
-  color: var(--color-ctp-overlay1);
+.divider {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    var(--color-ctp-surface1),
+    var(--color-ctp-surface0) 60%,
+    transparent
+  );
 }
 
-.divider {
-  color: var(--color-ctp-surface0);
-  font-family: var(--font-mono);
-  overflow: hidden;
-  white-space: nowrap;
+.scanlines {
+  background-image:
+    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.14) 50%),
+    linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+  background-size: 100% 4px, 3px 100%;
 }
 
 ::-webkit-scrollbar {
@@ -94,7 +81,22 @@
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-ctp-surface0);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ctp-surface1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

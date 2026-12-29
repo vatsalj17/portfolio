@@ -1,19 +1,25 @@
 import React from 'react';
+import { EDUCATION } from '../data/portfolioData';
 
 const Education = () => {
   return (
-    <section className="flex flex-col gap-6">
-      <div className="font-mono text-lg text-ctp-text flex items-center gap-2">
+    <section id="education" className="flex flex-col gap-5 scroll-mt-12">
+      <h2 className="font-mono text-xl md:text-2xl text-ctp-text flex items-center gap-1.5 font-medium">
         <span className="text-accent-primary">~/</span>education
-      </div>
-      <div className="flex flex-col gap-2 border-l-2 border-ctp-surface0 pl-4">
-        <div className="flex justify-between items-start">
-          <h3 className="font-mono text-ctp-text text-base">GL Bajaj Institute of Technology and Management</h3>
-          <span className="font-mono text-xs text-ctp-overlay1 mt-1 shrink-0">2024 — 2028</span>
+      </h2>
+      <div className="flex flex-col gap-2 border-l-2 border-ctp-surface0 pl-5">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1">
+          <h3 className="font-mono text-ctp-text text-lg md:text-xl font-medium">
+            {EDUCATION.institution}
+          </h3>
+          <span className="font-mono text-sm text-ctp-overlay1 shrink-0">
+            {EDUCATION.period}
+          </span>
         </div>
-        <p className="text-sm text-accent-primary">Bachelor of Technology in Computer Science and Engineering</p>
-        <p className="text-sm text-ctp-subtext0 mt-2">
-          Relevant Coursework: Theory of Computation, Computer Networks, Database Management Systems, Algorithms.
+        <p className="text-base text-accent-primary">{EDUCATION.degree}</p>
+        <p className="font-mono text-sm text-ctp-overlay1">{EDUCATION.location}</p>
+        <p className="text-sm md:text-base text-ctp-subtext0 mt-2 leading-relaxed">
+          <span className="text-ctp-text">Coursework:</span> {EDUCATION.coursework}
         </p>
       </div>
     </section>
