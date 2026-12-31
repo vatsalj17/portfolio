@@ -1,5 +1,5 @@
-import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 
 const ProjectCard = ({ project }) => (
@@ -40,6 +40,7 @@ const ProjectCard = ({ project }) => (
 );
 
 const Projects = () => {
+  const [showMore, setShowMore] = useState(false);
   const featured = PROJECTS.filter((p) => p.featured);
   const more = PROJECTS.filter((p) => !p.featured);
 
@@ -50,29 +51,46 @@ const Projects = () => {
           <span className="text-accent-primary">~/</span>projects
         </h2>
         <span className="font-mono text-sm text-ctp-overlay1">
-          {PROJECTS.length} selected
+          {PROJECTS.length} chosen
         </span>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <h3 className="font-mono text-sm text-ctp-overlay1 uppercase tracking-wider font-medium">
-          Featured
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {featured.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {featured.map((project) => (
+          <ProjectCard key={project.id} project={project} />
+        ))}
       </div>
 
-      <div className="flex flex-col gap-4 pt-2">
-        <h3 className="font-mono text-sm text-ctp-overlay1 uppercase tracking-wider font-medium">
-          More Projects
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {more.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+      <div className="flex flex-col pt-2">
+        <button
+          type="button"
+          onClick={() => setShowMore((prev) => !prev)}
+          aria-expanded={showMore}
+          aria-controls="more-projects-grid"
+          className="group w-fit inline-flex items-center gap-2 font-mono text-sm text-ctp-overlay1 hover:text-ctp-text uppercase tracking-wider font-medium transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+        >
+          <span>More Projects ({more.length})</span>
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              showMore ? 'rotate-180 text-accent-primary' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        <div
+          id="more-projects-grid"
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            showMore ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 invisible'
+          }`}
+        >
+          <div className="overflow-hidden min-h-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 pb-1 px-0.5">
+              {more.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -50,6 +50,69 @@ const MouseGlow = () => {
   );
 };
 
+const TAP_COLORS = ['#cba6f7', '#89b4fa', '#a6e3a1', '#f9e2af', '#f38ba8', '#94e2d5'];
+
+const TouchBurst = () => {
+  const layerRef = useRef(null);
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const layer = layerRef.current;
+    if (reduced || !layer) return undefined;
+
+    const handlePointerDown = (e) => {
+      if (e.pointerType !== 'touch') return;
+
+      while (layer.childElementCount >= 10) {
+        layer.firstElementChild?.remove();
+      }
+
+      const burst = document.createElement('span');
+      burst.className = 'tap-burst';
+      burst.style.left = `${e.clientX}px`;
+      burst.style.top = `${e.clientY}px`;
+
+      const glow = document.createElement('span');
+      glow.className = 'tap-glow';
+      burst.appendChild(glow);
+
+      const ring = document.createElement('span');
+      ring.className = 'tap-ring';
+      burst.appendChild(ring);
+
+      const count = 6;
+      const baseAngle = Math.random() * Math.PI * 2;
+      for (let i = 0; i < count; i++) {
+        const spark = document.createElement('span');
+        spark.className = 'tap-spark';
+        const angle = baseAngle + (i * Math.PI * 2) / count + (Math.random() - 0.5) * 0.35;
+        const dist = 24 + Math.random() * 14;
+        spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        spark.style.backgroundColor = TAP_COLORS[(i + Math.floor(Math.random() * TAP_COLORS.length)) % TAP_COLORS.length];
+        burst.appendChild(spark);
+      }
+
+      layer.appendChild(burst);
+      window.setTimeout(() => burst.remove(), 600);
+    };
+
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      layer.textContent = '';
+    };
+  }, []);
+
+  return (
+    <div
+      ref={layerRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
+    />
+  );
+};
+
 const ScrollReveal = ({ children }) => {
   const ref = useRef(null);
   const [isVisible, setIsVisible] = useState(
@@ -166,6 +229,7 @@ function App() {
   return (
     <div className="min-h-screen bg-ctp-base text-ctp-text flex justify-center w-full relative overflow-x-clip">
       <MouseGlow />
+      <TouchBurst />
 
       <main className="w-full max-w-[1060px] px-6 md:px-10 pt-10 pb-14 md:pt-14 md:pb-16 flex flex-col gap-16 md:gap-20 relative z-10">
         <Hero />
@@ -174,7 +238,7 @@ function App() {
         <ScrollReveal><Skills /></ScrollReveal>
         <ScrollReveal><Education /></ScrollReveal>
         <ScrollReveal><Contact /></ScrollReveal>
-        <Footer onOpenTerminal={() => setTerminalOpen(true)} />
+        <Footer />
       </main>
 
       {!terminalOpen && (

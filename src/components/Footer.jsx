@@ -2,7 +2,7 @@
 import React from 'react';
 import { PROFILE } from '../data/portfolioData';
 
-const Footer = ({ onOpenTerminal }) => {
+const Footer = () => {
   const lastUpdated = typeof __LAST_UPDATED__ === 'string' ? __LAST_UPDATED__ : '';
 
   return (
@@ -16,8 +16,6 @@ const Footer = ({ onOpenTerminal }) => {
               <span aria-hidden="true">·</span>
             </>
           )}
-          <span>{PROFILE.handle}</span>
-          <span aria-hidden="true">·</span>
           <a
             href={PROFILE.repoUrl}
             className="link-custom"
@@ -27,13 +25,9 @@ const Footer = ({ onOpenTerminal }) => {
             view source
           </a>
         </div>
-        <button
-          type="button"
-          onClick={onOpenTerminal}
-          className="text-ctp-overlay1 hover:text-accent-primary transition-colors cursor-pointer"
-        >
-          open terminal (`)
-        </button>
+        <span className="desktop-only-terminal-btn text-ctp-overlay1">
+          press ` to open terminal
+        </span>
       </div>
     </footer>
   );

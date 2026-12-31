@@ -24,10 +24,10 @@ const Hero = () => {
           mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}
       >
-        Building low-level tooling for{' '}
-        <span className="text-accent-primary">debugging</span>,{' '}
-        <span className="text-accent-secondary">ELF binaries</span>, and{' '}
-        <span className="text-accent-green">Linux internals</span>.
+        I write C and build stuff to figure out how{' '}
+        <span className="text-accent-primary">systems</span>,{' '}
+        <span className="text-accent-secondary">binaries</span>, and{' '}
+        <span className="text-accent-green">hardware</span> actually work.
       </h1>
     </section>
   );
