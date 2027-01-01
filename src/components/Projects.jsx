@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 
-const ProjectCard = ({ project }) => (
-  <a
-    href={project.link}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="group flex flex-col h-full border border-ctp-surface0 bg-ctp-base hover:bg-ctp-mantle hover:border-accent-primary/80 p-6 relative rounded-lg overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-  >
+const isAndroidDevice = () =>
+  typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+const CARD_CLASSES =
+  'group flex flex-col h-full border border-ctp-surface0 bg-ctp-base hover:bg-ctp-mantle hover:border-accent-primary/80 p-6 relative rounded-lg overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary';
+
+const CardBody = ({ project }) => (
+  <div>
     <div className="flex justify-between items-start gap-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
@@ -27,20 +28,81 @@ const ProjectCard = ({ project }) => (
     <p className="text-sm md:text-base text-ctp-subtext0 leading-relaxed mt-4 group-hover:text-ctp-text transition-colors">
       {project.desc}
     </p>
-
-    <div className="mt-auto pt-5">
-      <div className="bg-ctp-crust/60 p-3.5 rounded-md border border-ctp-surface0/60">
-        <p className="text-xs md:text-sm leading-relaxed text-ctp-subtext0">
-          <span className="font-semibold text-accent-yellow">{project.detailLabel}:</span>{' '}
-          {project.detail}
-        </p>
-      </div>
-    </div>
-  </a>
+  </div>
 );
+
+const ProjectCard = ({ project, collapsibleDetail }) => {
+  const [detailOpen, setDetailOpen] = useState(false);
+
+  if (!collapsibleDetail) {
+    return (
+      <a
+        href={project.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={CARD_CLASSES}
+      >
+        <CardBody project={project} />
+        <div className="mt-auto pt-5">
+          <div className="bg-ctp-crust/60 p-3.5 rounded-md border border-ctp-surface0/60">
+            <p className="text-xs md:text-sm leading-relaxed text-ctp-subtext0">
+              <span className="text-accent-yellow">{project.detailLabel}:</span>{' '}
+              {project.detail}
+            </p>
+          </div>
+        </div>
+      </a>
+    );
+  }
+
+  return (
+    <article className={CARD_CLASSES}>
+      <a
+        href={project.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+      >
+        <CardBody project={project} />
+      </a>
+      <div className="mt-auto pt-5">
+        <div className="bg-ctp-crust/60 rounded-md border border-ctp-surface0/60">
+          <button
+            type="button"
+            onClick={() => setDetailOpen((prev) => !prev)}
+            aria-expanded={detailOpen}
+            aria-controls={`detail-${project.id}`}
+            className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs md:text-sm font-normal cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          >
+            <span className="text-accent-yellow">{project.detailLabel}</span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 text-ctp-overlay1 transition-transform duration-200 ${
+                detailOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+          <div
+            id={`detail-${project.id}`}
+            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              detailOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 invisible'
+            }`}
+          >
+            <div className="overflow-hidden min-h-0">
+              <p className="px-3.5 pb-3.5 text-xs md:text-sm leading-relaxed text-ctp-subtext0">
+                {project.detail}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+};
 
 const Projects = () => {
   const [showMore, setShowMore] = useState(false);
+  const [isAndroid] = useState(isAndroidDevice);
   const featured = PROJECTS.filter((p) => p.featured);
   const more = PROJECTS.filter((p) => !p.featured);
 
@@ -51,13 +113,13 @@ const Projects = () => {
           <span className="text-accent-primary">~/</span>projects
         </h2>
         <span className="font-mono text-sm text-ctp-overlay1">
-          {PROJECTS.length} chosen
+          {PROJECTS.length} selected
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {featured.map((project) => (
-          <ProjectCard key={project.id} project={project} />
+          <ProjectCard key={project.id} project={project} collapsibleDetail={isAndroid} />
         ))}
       </div>
 
@@ -87,7 +149,7 @@ const Projects = () => {
           <div className="overflow-hidden min-h-0">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 pb-1 px-0.5">
               {more.map((project) => (
-                <ProjectCard key={project.id} project={project} />
+                <ProjectCard key={project.id} project={project} collapsibleDetail={isAndroid} />
               ))}
             </div>
           </div>

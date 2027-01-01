@@ -1,6 +1,14 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { buildTerminalFileSystem, PROFILE } from '../data/portfolioData';
+import {
+  ACCENT_NAMES,
+  FLAVORS,
+  FLAVOR_NAMES,
+  applyTheme,
+  getSavedTheme,
+  hexToRgb,
+} from '../data/theme';
 
 const NEOFETCH_LOGO = [
   '       /\\',
@@ -59,6 +67,9 @@ const COMMANDS = [
   'cd',
   'pwd',
   'echo',
+  'theme',
+  'flavor',
+  'accent',
   'clear',
   'whoami',
   'sudo',
@@ -117,10 +128,14 @@ const MatrixEffect = ({ onExit }) => {
     resize();
     window.addEventListener('resize', resize);
 
+    const { flavor } = getSavedTheme();
+    const palette = FLAVORS[flavor] || FLAVORS.mocha;
+    const [cr, cg, cb] = hexToRgb(palette.crust);
+
     const interval = window.setInterval(() => {
-      ctx.fillStyle = 'rgba(17, 17, 27, 0.06)';
+      ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, 0.06)`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#a6e3a1';
+      ctx.fillStyle = palette.green;
       ctx.font = `${fontSize}px monospace`;
 
       for (let i = 0; i < drops.length; i++) {
@@ -160,7 +175,6 @@ const TerminalOverlay = ({ onClose }) => {
   const [history, setHistory] = useState([]);
   const [cmdHistory, setCmdHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [input, setInput] = useState('');
   const [cwd, setCwd] = useState('/');
   const [isBooting, setIsBooting] = useState(true);
   const [bootText, setBootText] = useState([]);
@@ -228,44 +242,93 @@ const TerminalOverlay = ({ onClose }) => {
     return () => window.removeEventListener('keydown', handleEsc);
   }, [matrixMode, requestClose]);
 
+  const focusInputAtEnd = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }, []);
+
+  const setCommandText = useCallback(
+    (value) => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.textContent = value;
+      focusInputAtEnd();
+    },
+    [focusInputAtEnd]
+  );
+
+  const getCommandText = () => inputRef.current?.textContent ?? '';
+
   useEffect(() => {
     if (!isBooting && !matrixMode && !isClosing) {
-      inputRef.current?.focus();
+      focusInputAtEnd();
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [history, isBooting, matrixMode, isClosing]);
+  }, [history, isBooting, matrixMode, isClosing, focusInputAtEnd]);
+
+  const submitCurrentCommand = () => {
+    const current = getCommandText();
+    handleCommand(current);
+    setCommandText('');
+  };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleCommand(input);
-      setInput('');
+      submitCurrentCommand();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (cmdHistory.length > 0 && historyIndex < cmdHistory.length - 1) {
         const nextIndex = historyIndex + 1;
         setHistoryIndex(nextIndex);
-        setInput(cmdHistory[cmdHistory.length - 1 - nextIndex]);
+        setCommandText(cmdHistory[cmdHistory.length - 1 - nextIndex]);
       }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (historyIndex > 0) {
         const nextIndex = historyIndex - 1;
         setHistoryIndex(nextIndex);
-        setInput(cmdHistory[cmdHistory.length - 1 - nextIndex]);
+        setCommandText(cmdHistory[cmdHistory.length - 1 - nextIndex]);
       } else if (historyIndex === 0) {
         setHistoryIndex(-1);
-        setInput('');
+        setCommandText('');
       }
     } else if (e.key === 'Tab') {
       e.preventDefault();
-      const parts = input.split(' ');
+      const current = getCommandText();
+      const parts = current.split(' ');
       const lastWord = parts[parts.length - 1];
 
       if (parts.length === 1) {
         const matches = COMMANDS.filter((c) => c.startsWith(lastWord));
         if (matches.length === 1) {
-          setInput(`${matches[0]} `);
+          setCommandText(`${matches[0]} `);
+        }
+        return;
+      }
+
+      if (parts[0] === 'theme' || parts[0] === 'flavor') {
+        const matches = FLAVOR_NAMES.filter((name) => name.startsWith(lastWord.toLowerCase()));
+        if (matches.length === 1) {
+          parts[parts.length - 1] = matches[0];
+          setCommandText(parts.join(' '));
+        }
+        return;
+      }
+
+      if (parts[0] === 'accent') {
+        const matches = ACCENT_NAMES.filter((name) => name.startsWith(lastWord.toLowerCase()));
+        if (matches.length === 1) {
+          parts[parts.length - 1] = matches[0];
+          setCommandText(parts.join(' '));
         }
         return;
       }
@@ -283,10 +346,42 @@ const TerminalOverlay = ({ onClose }) => {
           const match = matches[0];
           const isDir = typeof dirNode.contents[match] !== 'string' && dirNode.contents[match].type === 'dir';
           parts[parts.length - 1] = `${dirPrefix}${match}${isDir ? '/' : ''}`;
-          setInput(parts.join(' '));
+          setCommandText(parts.join(' '));
         }
       }
     }
+  };
+
+  const handleBeforeInput = (e) => {
+    const inputType = e.nativeEvent?.inputType;
+    if (inputType === 'insertParagraph' || inputType === 'insertLineBreak') {
+      e.preventDefault();
+      submitCurrentCommand();
+    }
+  };
+
+  const handleInput = (e) => {
+    const raw = e.currentTarget.textContent ?? '';
+    if (raw.includes('\n') || raw.includes('\r')) {
+      const cleaned = raw.replace(/[\r\n]+/g, '');
+      handleCommand(cleaned);
+      setCommandText('');
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const text = (e.clipboardData?.getData('text/plain') ?? '').replace(/[\r\n]+/g, ' ');
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const node = document.createTextNode(text);
+    range.insertNode(node);
+    range.setStartAfter(node);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
   };
 
   const handleCommand = (rawCmd) => {
@@ -294,7 +389,7 @@ const TerminalOverlay = ({ onClose }) => {
     const promptPrefix = `${PROFILE.handle}@portfolio:${cwd}$`;
 
     if (!trimmed) {
-      setHistory((prev) => [...prev, { type: 'input', text: promptPrefix }]);
+      setHistory((prev) => [...prev, { type: 'input', prompt: promptPrefix, cmd: '' }]);
       return;
     }
 
@@ -309,23 +404,52 @@ const TerminalOverlay = ({ onClose }) => {
       case 'help':
         output = [
           'Available commands:',
-          '  help         Show this message',
-          '  neofetch     System info',
-          '  ls [path]    List directory contents',
-          '  cd [path]    Change directory',
-          '  cat <file>   Read file',
-          '  pwd          Print working directory',
-          '  echo <text>  Print text',
-          '  whoami       Print current user',
-          '  clear        Clear terminal',
-          '  matrix       Enter the matrix',
-          '  exit         Close terminal',
+          '  help            Show this message',
+          '  neofetch        System info',
+          '  ls [path]       List directory contents',
+          '  cd [path]       Change directory',
+          '  cat <file>      Read file',
+          '  pwd             Print working directory',
+          '  echo <text>     Print text',
+          '  theme [name]    Switch Catppuccin flavor',
+          '  accent [name]   Switch accent color',
+          '  whoami          Print current user',
+          '  clear           Clear terminal',
+          '  matrix          Enter the matrix',
+          '  exit            Close terminal',
         ].join('\n');
         break;
+      case 'theme':
+      case 'flavor': {
+        const current = getSavedTheme();
+        const requested = args[1]?.toLowerCase();
+        if (!requested) {
+          output = `current: ${current.flavor}\navailable: ${FLAVOR_NAMES.join(', ')}`;
+        } else if (FLAVOR_NAMES.includes(requested)) {
+          applyTheme(requested, current.accent);
+          output = `theme set to ${requested}`;
+        } else {
+          output = `unknown flavor: ${args[1]}\navailable: ${FLAVOR_NAMES.join(', ')}`;
+        }
+        break;
+      }
+      case 'accent': {
+        const current = getSavedTheme();
+        const requested = args[1]?.toLowerCase();
+        if (!requested) {
+          output = `current: ${current.accent}\navailable: ${ACCENT_NAMES.join(', ')}`;
+        } else if (ACCENT_NAMES.includes(requested)) {
+          applyTheme(current.flavor, requested);
+          output = `accent set to ${requested}`;
+        } else {
+          output = `unknown accent: ${args[1]}\navailable: ${ACCENT_NAMES.join(', ')}`;
+        }
+        break;
+      }
       case 'neofetch':
         setHistory((prev) => [
           ...prev,
-          { type: 'input', text: `${promptPrefix} ${trimmed}` },
+          { type: 'input', prompt: promptPrefix, cmd: trimmed },
           { type: 'neofetch' },
         ]);
         return;
@@ -404,7 +528,7 @@ const TerminalOverlay = ({ onClose }) => {
 
     setHistory((prev) => [
       ...prev,
-      { type: 'input', text: `${promptPrefix} ${trimmed}` },
+      { type: 'input', prompt: promptPrefix, cmd: trimmed },
       ...(output ? [{ type: 'output', text: output }] : []),
     ]);
   };
@@ -463,7 +587,9 @@ const TerminalOverlay = ({ onClose }) => {
 
           <div
             className="p-3 sm:p-4 flex-1 overflow-y-auto flex flex-col gap-1 text-ctp-text relative"
-            onClick={() => inputRef.current?.focus()}
+            onClick={() => {
+              if (!window.getSelection()?.toString()) focusInputAtEnd();
+            }}
           >
             <div className="pointer-events-none absolute inset-0 scanlines opacity-20 z-10" aria-hidden="true" />
 
@@ -479,14 +605,20 @@ const TerminalOverlay = ({ onClose }) => {
                 {history.map((line, i) =>
                   line.type === 'neofetch' ? (
                     <NeofetchBlock key={i} />
+                  ) : line.type === 'input' ? (
+                    <div key={i} className="break-all">
+                      <span className="text-accent-green">{line.prompt}</span>
+                      {line.cmd ? (
+                        <>
+                          {' '}
+                          <span className="text-ctp-text">{line.cmd}</span>
+                        </>
+                      ) : null}
+                    </div>
                   ) : (
                     <div
                       key={i}
-                      className={
-                        line.type === 'output'
-                          ? 'text-ctp-subtext0 whitespace-pre-wrap break-words mb-2 leading-relaxed'
-                          : 'text-accent-green break-all'
-                      }
+                      className="text-ctp-subtext0 whitespace-pre-wrap break-words mb-2 leading-relaxed"
                     >
                       {line.text}
                     </div>
@@ -497,22 +629,24 @@ const TerminalOverlay = ({ onClose }) => {
                     {PROFILE.handle}@portfolio:{cwd}$
                   </span>
                   <div className="flex-1 min-w-0">
-                    <input
+                    <div
                       ref={inputRef}
-                      type="text"
-                      name="vsh-command"
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
+                      role="textbox"
+                      tabIndex={0}
+                      contentEditable="plaintext-only"
+                      suppressContentEditableWarning
                       onKeyDown={handleKeyDown}
+                      onBeforeInput={handleBeforeInput}
+                      onInput={handleInput}
+                      onPaste={handlePaste}
                       aria-label="Terminal command input"
-                      className="w-full bg-transparent outline-none border-none text-ctp-text caret-accent-primary"
-                      autoComplete="off"
+                      aria-multiline="false"
+                      className="block w-full min-h-[1.4em] bg-transparent outline-none border-none text-ctp-text caret-accent-primary whitespace-pre-wrap break-all"
                       autoCapitalize="none"
                       autoCorrect="off"
-                      spellCheck="false"
+                      spellCheck={false}
                       enterKeyHint="send"
-                      data-form-type="other"
-                      autoFocus
+                      inputMode="text"
                     />
                   </div>
                 </div>

@@ -6,6 +6,19 @@
     <title>Vatsal Jaiswal - Portfolio</title>
     <meta name="description" content="Third-year CSE student writing C, poking at Linux internals and binaries, and building low-level tools from scratch." />
     <meta name="theme-color" content="#1e1e2e" />
+    <script>
+      try {
+        var f = localStorage.getItem('ctp-theme');
+        var a = localStorage.getItem('ctp-accent');
+        var fs = ['mocha', 'macchiato', 'frappe', 'latte'];
+        var as = ['rosewater','flamingo','pink','mauve','red','maroon','peach','yellow','green','teal','sky','sapphire','blue','lavender'];
+        var theme = fs.indexOf(f) >= 0 ? f : 'mocha';
+        var accent = as.indexOf(a) >= 0 ? a : 'mauve';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.accent = accent;
+        document.documentElement.style.colorScheme = theme === 'latte' ? 'light' : 'dark';
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />

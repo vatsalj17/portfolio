@@ -1,5 +1,4 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Terminal } from 'lucide-react';
 import Hero from './components/Hero';
 import About from './components/About';
 import Education from './components/Education';
@@ -7,50 +6,107 @@ import Skills from './components/Skills';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
+import {
+  FLAVORS,
+  applyTheme,
+  cycleAccent,
+  cycleFlavor,
+  getSavedTheme,
+  hexToRgb,
+  resetTheme,
+} from './data/theme';
 
 const TerminalOverlay = lazy(() => import('./components/TerminalOverlay'));
 
+const GLOW_SIZE = 920;
+
+const drawGlowSprite = (canvas, flavorName, accentName) => {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const flavor = FLAVORS[flavorName] || FLAVORS.mocha;
+  const base = hexToRgb(flavor.base);
+  const tint = hexToRgb(flavor[accentName] || flavor.mauve);
+  const half = GLOW_SIZE / 2;
+  const image = ctx.createImageData(GLOW_SIZE, GLOW_SIZE);
+  const data = image.data;
+  const peakAlpha = flavor.dark ? 0.032 : 0.055;
+  const edge = Math.exp(-4.0);
+
+  for (let y = 0; y < GLOW_SIZE; y++) {
+    const dy = (y + 0.5 - half) / half;
+    for (let x = 0; x < GLOW_SIZE; x++) {
+      const dx = (x + 0.5 - half) / half;
+      const d2 = dx * dx + dy * dy;
+      const idx = (y * GLOW_SIZE + x) * 4;
+      if (d2 >= 1) continue;
+
+      // Smooth Gaussian falloff with TPDF dithering to eliminate 8-bit rings.
+      const k = Math.max(0, (Math.exp(-4.0 * d2) - edge) / (1 - edge));
+      const a = k * peakAlpha;
+      for (let c = 0; c < 3; c++) {
+        const dither = Math.random() - Math.random();
+        const val = Math.round(base[c] + (tint[c] - base[c]) * a + dither);
+        data[idx + c] = val < 0 ? 0 : val > 255 ? 255 : val;
+      }
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+};
+
 const MouseGlow = () => {
-  const glowRef = useRef(null);
+  const canvasRef = useRef(null);
 
   useEffect(() => {
     const canHover = window.matchMedia?.('(pointer: fine)').matches;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!canHover || reduced || !glowRef.current) return undefined;
+    const canvas = canvasRef.current;
+    if (!canHover || reduced || !canvas) return undefined;
+
+    const { flavor, accent } = getSavedTheme();
+    drawGlowSprite(canvas, flavor, accent);
+
+    const handleThemeChange = (e) => {
+      drawGlowSprite(canvas, e.detail.flavor, e.detail.accent);
+    };
 
     let frameId = null;
-    let x = 0;
-    let y = 0;
+    let mx = 0;
+    let my = 0;
 
     const handleMouseMove = (e) => {
-      x = e.clientX;
-      y = e.clientY;
+      mx = e.clientX;
+      my = e.clientY;
       if (frameId !== null) return;
       frameId = window.requestAnimationFrame(() => {
-        if (glowRef.current) {
-          glowRef.current.style.background = `radial-gradient(700px circle at ${x}px ${y}px, rgba(203, 166, 247, 0.05), transparent 75%)`;
-        }
+        canvas.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
+        canvas.style.opacity = '1';
         frameId = null;
       });
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('ctp-theme-change', handleThemeChange);
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('ctp-theme-change', handleThemeChange);
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
   }, []);
 
   return (
-    <div
-      ref={glowRef}
+    <canvas
+      ref={canvasRef}
+      width={GLOW_SIZE}
+      height={GLOW_SIZE}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0"
+      className="pointer-events-none fixed top-0 left-0 z-0 opacity-0 will-change-transform"
     />
   );
 };
 
-const TAP_COLORS = ['#cba6f7', '#89b4fa', '#a6e3a1', '#f9e2af', '#f38ba8', '#94e2d5'];
+const TAP_ACCENT_KEYS = ['mauve', 'blue', 'green', 'yellow', 'red', 'teal'];
 
 const TouchBurst = () => {
   const layerRef = useRef(null);
@@ -82,6 +138,7 @@ const TouchBurst = () => {
 
       const count = 6;
       const baseAngle = Math.random() * Math.PI * 2;
+      const palette = FLAVORS[getSavedTheme().flavor] || FLAVORS.mocha;
       for (let i = 0; i < count; i++) {
         const spark = document.createElement('span');
         spark.className = 'tap-spark';
@@ -89,7 +146,8 @@ const TouchBurst = () => {
         const dist = 24 + Math.random() * 14;
         spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
         spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
-        spark.style.backgroundColor = TAP_COLORS[(i + Math.floor(Math.random() * TAP_COLORS.length)) % TAP_COLORS.length];
+        const colorKey = TAP_ACCENT_KEYS[(i + Math.floor(Math.random() * TAP_ACCENT_KEYS.length)) % TAP_ACCENT_KEYS.length];
+        spark.style.backgroundColor = palette[colorKey];
         burst.appendChild(spark);
       }
 
@@ -161,15 +219,27 @@ function App() {
   const [terminalOpen, setTerminalOpen] = useState(false);
 
   useEffect(() => {
+    const { flavor, accent } = getSavedTheme();
+    applyTheme(flavor, accent);
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key !== '`') return;
-      if (isEditableTarget(e.target)) return;
-      e.preventDefault();
-      setTerminalOpen((prev) => !prev);
+      if (isEditableTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '`') {
+        e.preventDefault();
+        setTerminalOpen((prev) => !prev);
+      } else if (!terminalOpen && e.key === 'a') {
+        cycleAccent();
+      } else if (!terminalOpen && e.key === 'f') {
+        cycleFlavor();
+      } else if (!terminalOpen && e.key === 'r') {
+        resetTheme();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [terminalOpen]);
 
   useEffect(() => {
     if (terminalOpen || isMobileOrTouchDevice()) return undefined;
@@ -232,7 +302,7 @@ function App() {
       <TouchBurst />
 
       <main className="w-full max-w-[1060px] px-6 md:px-10 pt-10 pb-14 md:pt-14 md:pb-16 flex flex-col gap-16 md:gap-20 relative z-10">
-        <Hero />
+        <Hero onOpenTerminal={() => setTerminalOpen(true)} />
         <ScrollReveal><About /></ScrollReveal>
         <ScrollReveal><Projects /></ScrollReveal>
         <ScrollReveal><Skills /></ScrollReveal>
@@ -240,17 +310,6 @@ function App() {
         <ScrollReveal><Contact /></ScrollReveal>
         <Footer />
       </main>
-
-      {!terminalOpen && (
-        <button
-          type="button"
-          onClick={() => setTerminalOpen(true)}
-          aria-label="Open interactive terminal"
-          className="touch-only-terminal-btn fixed bottom-6 right-6 w-12 h-12 items-center justify-center bg-ctp-mantle/90 backdrop-blur border border-ctp-surface0 hover:border-accent-primary/60 text-accent-primary rounded-full z-20 shadow-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-        >
-          <Terminal className="w-5 h-5" />
-        </button>
-      )}
 
       {terminalOpen && (
         <Suspense fallback={null}>
